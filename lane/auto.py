@@ -106,7 +106,11 @@ def main():
         sh("git", "fetch", "-q", "origin", f"{br}:refs/remotes/origin/{br}", "main", cwd=desk)
         head = sh("git", "rev-parse", f"origin/{br}", cwd=desk).stdout.strip()
         rec.update(base=base, head=head[:12])
+        # files check: everything except data/site_state.json must equal the last published desk commit
         changed = sh("git", "diff", "--name-only", base, head, cwd=desk).stdout.split()
+        live_state = (pub / "data" / "site_state.json").read_text(encoding="utf-8")
+        head_state = sh("git", "show", f"{head}:data/site_state.json", cwd=desk).stdout
+        changed = [p for p in changed if p != "data/site_state.json"] + (["data/site_state.json"] if head_state != live_state else [])
         work = pathlib.Path(tempfile.mkdtemp())
         (work / "changed.txt").write_text("\n".join(changed) + "\n", encoding="utf-8")
         verdict, reasons = None, []
@@ -114,7 +118,9 @@ def main():
             verdict, reasons = "GATED", [f"files outside the allowlist: {[p for p in changed if p != 'data/site_state.json'][:8]}" if changed else "no change"]
         else:
             sh("git", "checkout", "-q", "--detach", head, cwd=desk)
-            (work / "old.json").write_text(sh("git", "show", f"{base}:data/site_state.json", cwd=desk).stdout, encoding="utf-8")
+            # compare with what is LIVE (the public repo's data), not with the last published desk commit: after a /revert
+            # the two differ, and diffing against the desk commit would make every later auto-publish GATED
+            shutil.copy(pub / "data" / "site_state.json", work / "old.json")
             shutil.copytree(pub, work / "oldpub", ignore=shutil.ignore_patterns(".git"))
             if (desk / "public").exists():
                 shutil.rmtree(desk / "public")

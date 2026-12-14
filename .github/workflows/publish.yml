@@ -59,8 +59,9 @@ jobs:
           cd desk/public
           git config user.name "Jisoo Yi"; git config user.email "8250007+pon00050@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet && MSG="Publish check $(date -u +%F): no site change" || MSG="Build $(date -u +%F) from desk ${DESK_SHA::7}"
-          git commit -q --allow-empty -m "$MSG from desk ${DESK_SHA::7}" -m "Publish-Code-Step: ${{ steps.code.outputs.step }}"
+          MSG="Build $(date -u +%F) from desk ${DESK_SHA::7}"
+          git diff --cached --quiet && MSG="Publish check $(date -u +%F) from desk ${DESK_SHA::7}: no site change" || true
+          git commit -q --allow-empty -m "$MSG" -m "Publish-Code-Step: ${{ steps.code.outputs.step }}"
           git push -q origin HEAD:main
       - name: Live site matches the published fingerprints
         run: cd desk && python -I -B -X utf8 -c "import sys; sys.path.insert(0, 'release'); import release; release.verify_live()"
