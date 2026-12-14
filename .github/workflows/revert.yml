@@ -1,0 +1,65 @@
+# /revert <publish-id>: the owner comments this on any issue in THIS public repo (for example the pinned
+# "Auto-publish log" issue). It undoes exactly the files that auto-publish changed, returning the site to an
+# already-approved state, so no code is needed. It also writes the restored data/site_state.json back to desk main,
+# so the next build does not bring the change back.
+name: revert
+on:
+  issue_comment:
+    types: [created]
+concurrency: { group: publish, cancel-in-progress: false }
+permissions: { contents: read, issues: write }
+jobs:
+  revert:
+    if: github.event.comment.user.login == 'pon00050' && startsWith(github.event.comment.body, '/revert ')
+    runs-on: ubuntu-latest
+    environment: publish
+    env: { GH_TOKEN: '${{ github.token }}', N: '${{ github.event.issue.number }}' }
+    steps:
+      - name: Publish id
+        id: id
+        env: { BODY: '${{ github.event.comment.body }}' }
+        run: |
+          ID=$(printf '%s' "$BODY" | sed -n 's#^/revert \(auto-[A-Za-z0-9-]\{1,80\}\)[[:space:]]*$#\1#p' | head -1)
+          [ -n "$ID" ] || { gh issue comment "$N" -R "$GITHUB_REPOSITORY" --body "Refused: write exactly \`/revert auto-...\` with a publish id from the digest."; exit 1; }
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: { path: pub, fetch-depth: 0, ssh-key: '${{ secrets.DEPLOY_KEY }}' }
+      - name: Revert that auto-publish on the public site
+        id: rev
+        run: |
+          cd pub
+          SHA=$(git log --format=%H --grep="^Auto-Publish: ${{ steps.id.outputs.id }}$" -n 1)
+          [ -n "$SHA" ] || { echo "no auto-publish with id ${{ steps.id.outputs.id }}"; exit 1; }
+          git log -1 --format=%s "$SHA" | grep -q '^Auto-publish ' || { echo "REFUSED: $SHA is not an auto-publish commit"; exit 1; }
+          git config user.name "Jisoo Yi"; git config user.email "8250007+pon00050@users.noreply.github.com"
+          git revert --no-commit "$SHA" || { git revert --abort; echo "REFUSED: later changes touch the same files; revert by a gated publish instead"; exit 1; }
+          git commit -q -m "Revert ${{ steps.id.outputs.id }} (owner /revert in issue #$N)"
+          git push -q origin HEAD:main
+          echo "sha=${SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Live site matches
+        run: |
+          python -I -B -X utf8 - <<'EOF'
+          import hashlib, time, urllib.request
+          sums = [l.split("  ", 1) for l in open("pub/docs/SHA256SUMS.txt", encoding="utf-8").read().splitlines() if l]
+          for t in range(30):
+              bad = [r for h, r in sums if hashlib.sha256(urllib.request.urlopen("https://pon00050.github.io/masga-ledger/" + r + f"?v={time.time():.0f}", timeout=20).read()).hexdigest() != h]
+              if not bad: print("LIVE OK after revert"); break
+              time.sleep(20)
+          else: raise SystemExit(f"live site does not match after revert: {bad[:3]}")
+          EOF
+      - name: Write the restored state back to desk main
+        env: { DESK_KEY: '${{ secrets.DESK_KEY }}' }
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$DESK_KEY" > ~/.ssh/desk && chmod 600 ~/.ssh/desk
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/desk -o IdentitiesOnly=yes"
+          git clone -q git@github.com:pon00050/masga-ledger-desk.git desk
+          cp pub/data/site_state.json desk/data/site_state.json
+          cd desk
+          git -c user.name="Jisoo Yi" -c user.email="8250007+pon00050@users.noreply.github.com" commit -q -am "Revert ${{ steps.id.outputs.id }} (owner /revert)" || echo "desk already matches"
+          git push -q origin HEAD:main
+      - name: Report
+        if: always()
+        run: gh issue comment "$N" -R "$GITHUB_REPOSITORY" --body "${{ job.status == 'success' && format('Reverted {0} (public commit {1}); live site verified; desk state restored.', steps.id.outputs.id, steps.rev.outputs.sha) || format('Revert failed: {0}/{1}/actions/runs/{2}', github.server_url, github.repository, github.run_id) }}" || true

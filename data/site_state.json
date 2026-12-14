@@ -1,0 +1,86 @@
+{
+ "requests": [
+  {
+   "agency": "산업통상부 (MOTIE)",
+   "appeal_deadline": null,
+   "decision_date": null,
+   "decision_due": "2026-12-28",
+   "decision_type": "pending",
+   "extended_due": null,
+   "filed": "2026-12-14",
+   "id": "MOTIE-2026-12-14",
+   "status": "submitted",
+   "subject": "What counts toward the $150bn; §51 prior reports; 공사 capital paid in"
+  },
+  {
+   "agency": "한국수출입은행 (KEXIM)",
+   "appeal_deadline": null,
+   "decision_date": null,
+   "decision_due": null,
+   "decision_type": "pending",
+   "extended_due": null,
+   "filed": "2026-12-14",
+   "id": "KEXIM-2026-12-14",
+   "status": "submitted",
+   "subject": "How the $150bn is counted; any shipbuilding finance confirmed"
+  }
+ ],
+ "rows": {
+  "L01": {
+   "last_checked": "2026-12-14"
+  },
+  "L02": {
+   "last_checked": "2026-12-14"
+  },
+  "L03": {
+   "last_checked": "2026-12-14"
+  },
+  "L04": {
+   "last_checked": "2026-12-14"
+  },
+  "L05": {
+   "last_checked": "2026-12-14"
+  },
+  "L06": {
+   "last_checked": "2026-12-14"
+  },
+  "L07": {
+   "last_checked": "2026-12-14"
+  },
+  "L08": {
+   "last_checked": "2026-12-14"
+  },
+  "L09": {
+   "last_checked": "2026-12-14"
+  }
+ },
+ "site": {
+  "last_checked": "2026-12-14"
+ },
+ "watch": [
+  {
+   "auto_added": null,
+   "date": "2027-02-19",
+   "id": "hd-kiewit-redisclosure",
+   "source": "S26",
+   "title_en": "HD Korea Shipbuilding & Offshore must re-disclose the HD Kiewit investment size",
+   "title_ko": "HD한국조선해양, HD Kiewit 투자 규모 재공시 기한"
+  },
+  {
+   "auto_added": null,
+   "date": "2027-03-31",
+   "id": "act-s50-annual-report",
+   "source": "S23",
+   "title_en": "Government's first annual report to the National Assembly under the Korea–US Strategic Investment Act",
+   "title_ko": "한미전략투자법에 따른 정부의 첫 국회 정기 보고 기한"
+  },
+  {
+   "auto_added": null,
+   "date": "2027-06-08",
+   "id": "austal-redisclosure",
+   "source": "S24",
+   "title_en": "Hanwha Aerospace must re-disclose on the Austal USA acquisition",
+   "title_ko": "한화에어로스페이스, 오스탈 USA 인수 관련 재공시 기한"
+  }
+ ]
+}

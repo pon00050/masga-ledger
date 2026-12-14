@@ -1,0 +1,44 @@
+# Auto lane: publishes desk branches auto/* that lane/validate.py classes AUTO (dates, request-log status fields, labeled
+# watch items only). Everything runs from this public repo's protected main: the validator, the allowlist and this file
+# are the pinned copies of the commit being run, never the desk's. Kill switch: repository variable AUTO_PUBLISH
+# (on/off) on THIS repo, which routines cannot reach. Rate limit 3/day, 10/week; beyond that, GATED.
+name: auto
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run: { description: 'Classify only; push nothing', type: choice, options: ['yes', 'no'], default: 'yes' }
+      simulate_mismatch: { description: 'Test: treat the live check as failed (forces the auto-revert path)', type: choice, options: ['no', 'yes'], default: 'no' }
+      branch: { description: 'One desk branch (auto/...); blank = all', required: false, default: '' }
+      switch_override: { description: 'Test only: treat the kill switch as this value (blank = use AUTO_PUBLISH)', required: false, default: '' }
+      max_day: { description: 'Rate limit per day (tests may lower it)', required: false, default: '3' }
+concurrency: { group: publish, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  auto:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.actor == 'pon00050')
+    runs-on: ubuntu-latest
+    environment: publish
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: pub, fetch-depth: 0, ssh-key: '${{ secrets.DEPLOY_KEY }}' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Desk checkout
+        env: { DESK_KEY: '${{ secrets.DESK_KEY }}' }
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$DESK_KEY" > ~/.ssh/desk && chmod 600 ~/.ssh/desk
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/desk -o IdentitiesOnly=yes" git clone -q git@github.com:pon00050/masga-ledger-desk.git desk
+          # desk pushes use the desk key; public pushes keep the deploy key actions/checkout configured in pub/.git/config
+          git -C desk config core.sshCommand "ssh -i $HOME/.ssh/desk -o IdentitiesOnly=yes"
+      - name: Run the auto lane (pinned lane/auto.py and lane/validate.py from this commit)
+        env:
+          TERMS: '${{ secrets.NEVER_PUBLIC_TERMS }}'
+          SWITCH: "${{ inputs.switch_override != '' && inputs.switch_override || vars.AUTO_PUBLISH }}"
+        run: |
+          printf '%s' "$TERMS" > desk/release/never_public_terms.json
+          ARGS="--desk desk --pub pub --switch ${SWITCH:-off} --max-day ${{ inputs.max_day || '3' }}"
+          [ "${{ github.event_name }}" = "schedule" ] || { [ "${{ inputs.dry_run }}" = "yes" ] && ARGS="$ARGS --dry-run"; [ "${{ inputs.simulate_mismatch }}" = "yes" ] && ARGS="$ARGS --simulate-mismatch"; [ -n "${{ inputs.branch }}" ] && ARGS="$ARGS --branch ${{ inputs.branch }}"; }
+          python -I -B -X utf8 pub/lane/auto.py $ARGS

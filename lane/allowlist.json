@@ -1,0 +1,35 @@
+{
+ "version": 1,
+ "_about": "Auto-lane allowlist for the MASGA Ledger. A proposal is AUTO only if every change in the desk repo is inside data/site_state.json at the paths below and every value passes its check. Everything else (marks, quotes, evidence text, figures, rows, Method/Disclosure/Corrections/Sources text, templates, workflows, validators, this file, the schedule) is GATED. Changing this file is itself GATED: it ships only in a code-gated publish, and the auto workflow reads it from the public repo's own protected main.",
+ "data_file": "data/site_state.json",
+ "date_range": ["2024-01-01", "2035-12-31"],
+ "fields": [
+  {"path": "site.last_checked", "type": "date", "not_future": true},
+  {"path": "rows.<existing id>.last_checked", "type": "date", "not_future": true, "note": "existing row ids only; adding or removing a row id is GATED"},
+  {"path": "requests[<existing id>].status", "type": "enum", "values": ["drafted", "submitted", "received", "extended", "decided", "appealed", "closed"]},
+  {"path": "requests[<existing id>].filed", "type": "date|null"},
+  {"path": "requests[<existing id>].decision_due", "type": "date|null"},
+  {"path": "requests[<existing id>].extended_due", "type": "date|null"},
+  {"path": "requests[<existing id>].decision_date", "type": "date|null"},
+  {"path": "requests[<existing id>].appeal_deadline", "type": "date|null"},
+  {"path": "requests[<existing id>].decision_type", "type": "enum",
+   "values": ["pending", "공개", "부분공개", "비공개", "부존재", "released", "partially released", "withheld", "no records"]}
+ ],
+ "append_only": {
+  "path": "watch",
+  "item": {
+   "id": {"type": "slug", "max": 40},
+   "date": {"type": "date"},
+   "title_en": {"type": "plain", "max": 120},
+   "title_ko": {"type": "plain", "max": 120},
+   "source": {"type": "published_source", "note": "an S-number already in the LIVE public data/sources.csv, so its saved copy has passed every gate"},
+   "auto_added": {"type": "date", "not_future": true}
+  },
+  "note": "existing watch items must stay byte-identical and in order; only new items may be appended"
+ },
+ "public_tree": {
+  "region_files": "docs/*.html (only inside <!--auto:KEY--> ... <!--/auto:KEY--> regions, each re-rendered by lane/render.py)",
+  "derived_files": ["SHA256SUMS.txt", "docs/SHA256SUMS.txt", "data/site_state.json", "docs/data/site_state.json", "docs/sitemap.xml (lastmod = site.last_checked)"],
+  "everything_else": "byte-identical"
+ }
+}

@@ -1,0 +1,74 @@
+# Code-gated publish (the gated lane). Owner only: Actions > publish > Run workflow, with the 6-digit code from the
+# authenticator ("MASGA publish") and the desk proposal (PR) number. Runs from this public repo's protected main, with
+# secrets in the "publish" environment (main only). The Claude GitHub App cannot reach this repo, so no routine can
+# start, edit or read it. The code check (lane/totp_verify.py) is this repo's pinned copy, never the desk's.
+name: publish
+on:
+  workflow_dispatch:
+    inputs:
+      code: { description: '6-digit code from the authenticator (MASGA publish)', required: true }
+      proposal: { description: 'Desk proposal (PR) number; blank = publish desk main', required: false, default: '' }
+      quotes_verified: { description: 'I opened every "cannot check by script" link in the report', type: choice, options: ['no', 'yes'], default: 'no' }
+concurrency: { group: publish, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  publish:
+    if: github.actor == 'pon00050' && github.triggering_actor == 'pon00050' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: publish
+    steps:
+      - name: Mask the code
+        run: echo "::add-mask::${{ inputs.code }}"
+      - uses: actions/checkout@v4
+        with: { path: pub, fetch-depth: 0, ssh-key: '${{ secrets.DEPLOY_KEY }}' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Verify the code (pinned public copy; single use)
+        id: code
+        env: { TOTP_SEED: '${{ secrets.TOTP_SEED }}' }
+        run: |
+          LAST=$(git -C pub log -n 200 --format=%B | sed -n 's/^Publish-Code-Step: \([0-9]*\)$/\1/p' | head -1)
+          STEP=$(PUBLISH_TOTP_SEED="$TOTP_SEED" python -I -B pub/lane/totp_verify.py "${{ inputs.code }}" "${LAST:-0}")
+          echo "step=$STEP" >> "$GITHUB_OUTPUT"; echo "code accepted (step $STEP, last used ${LAST:-none})"
+      - name: Desk checkout (read/write deploy key on the desk repo)
+        env: { DESK_KEY: '${{ secrets.DESK_KEY }}' }
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$DESK_KEY" > ~/.ssh/desk && chmod 600 ~/.ssh/desk
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/desk -o IdentitiesOnly=yes"
+          git clone -q git@github.com:pon00050/masga-ledger-desk.git desk
+          cd desk
+          if [ -n "${{ inputs.proposal }}" ]; then
+            git fetch -q origin "pull/${{ inputs.proposal }}/head:prop"
+            git checkout -q prop
+            git merge-base --is-ancestor origin/main HEAD || { echo "REFUSED: desk main has moved since proposal #${{ inputs.proposal }}; update the branch, read the new report, run again"; exit 1; }
+          fi
+          echo "DESK_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Every gate on exactly that desk commit
+        env: { TERMS: '${{ secrets.NEVER_PUBLIC_TERMS }}', OWNER_VERIFIED: "${{ inputs.quotes_verified == 'yes' && '1' || '0' }}" }
+        run: |
+          mv pub desk/public
+          cd desk
+          printf '%s' "$TERMS" > release/never_public_terms.json
+          BASE=$(git -C public log -n 50 --format=%s | sed -n 's/.*from desk \([0-9a-f]\{7,40\}\).*/\1/p' | head -1)
+          git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=""
+          bash tools/ci_checks.sh "$BASE" || { cat ci_report.md; exit 1; }
+          cat ci_report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Push the public site (deploy key; the ruleset's only bypass)
+        run: |
+          cd desk/public
+          git config user.name "Jisoo Yi"; git config user.email "8250007+pon00050@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && MSG="Publish check $(date -u +%F): no site change" || MSG="Build $(date -u +%F) from desk ${DESK_SHA::7}"
+          git commit -q --allow-empty -m "$MSG from desk ${DESK_SHA::7}" -m "Publish-Code-Step: ${{ steps.code.outputs.step }}"
+          git push -q origin HEAD:main
+      - name: Live site matches the published fingerprints
+        run: cd desk && python -I -B -X utf8 -c "import sys; sys.path.insert(0, 'release'); import release; release.verify_live()"
+      - name: Record the publish in the desk (merge the proposal)
+        if: inputs.proposal != ''
+        run: |
+          cd desk
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/desk -o IdentitiesOnly=yes"
+          git -c user.name="Jisoo Yi" -c user.email="8250007+pon00050@users.noreply.github.com" checkout -q main
+          git -c user.name="Jisoo Yi" -c user.email="8250007+pon00050@users.noreply.github.com" merge -q --no-ff "$DESK_SHA" -m "Merge proposal #${{ inputs.proposal }} (published, code step ${{ steps.code.outputs.step }})"
+          git push -q origin HEAD:main
