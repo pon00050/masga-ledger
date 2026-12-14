@@ -1,0 +1,8 @@
+metric,value,computed_from
+ledger_rows,9,data/ledger.csv
+cells,22,data/ledger.csv
+cells_proven,14,data/ledger.csv
+cells_denied_or_delayed,3,data/ledger.csv
+cells_not_found,5,data/ledger.csv
+sources,15,data/sources.csv
+korean_fund_shipbuilding_projects_selected,0,data/ledger.csv

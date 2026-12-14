@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+type: dataset
+title: "MASGA Ledger · MASGA 원장: Korea–US shipbuilding commitments reconciled against the public record"
+abstract: "Korea pledged $150 billion for US shipbuilding in November 2025. This ledger records each announced Korea–US shipbuilding commitment and the highest stage the public record proves, from announcement to money paid in, contract and profit, with every quote re-checkable against a saved copy of its source."
+authors:
+  - given-names: Jisoo
+    family-names: Yi
+url: "https://pon00050.github.io/masga-ledger/"
+repository-code: "https://github.com/pon00050/masga-ledger"
+license: CC-BY-4.0
+date-released: 
+keywords:
+  - MASGA
+  - Korea
+  - US shipbuilding
+  - Hanwha Philly
+  - HD Hyundai
+  - 대미투자특별법
+  - Approved Investments
+  - public record
+  - reconciliation

@@ -1,0 +1,5 @@
+id,title,state,source,quote,url,snapshot_sha256,note
+C1,"FY2026 Navy shipbuilding (SCN), discretionary",proven,S15,"The compromise bill, released last week, allots a total $27.2 billion for shipbuilding, with increases across several efforts.",https://www.defenseone.com/business/2026/01/navy-shipbuilding-stands-get-27-billion-funding-2026/410959/,15bdf9ccb81fc1dac18fede666f52782db3a483a3ac05db763d1ec6dda6726de,
+C2,Navy-funded shipyard wage increases,proven,S16,The pay raise was made possible by the special funding Congress approved in December 2024,https://courtney.house.gov/media-center/press-releases/rep-courtney-applauds-wage-boost-additional-3700-metal-trade-workers,ca7f4df33721d5d11af9a3d9828ec1f44eef14aa59e0da6cfea193e104c4b544,
+C3,FY2027 appropriations,not_found,,,,,"Not enacted; House passed a CR to 2027-03-19 on 2026-12-09, signing not confirmed."
+C4,"Navy foreign-design study (frigates, auxiliaries)",not_found,,,,,Due 2026-11-12; no outcome published.

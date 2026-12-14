@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://pon00050.github.io/masga-ledger/sitemap.xml

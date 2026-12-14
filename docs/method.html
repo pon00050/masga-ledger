@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Method · 방법 | MASGA Ledger</title>
+<meta name="description" content="How a commitment enters the ledger, how each stage is tested, and how the quotes are checked.">
+<link rel="canonical" href="https://pon00050.github.io/masga-ledger/method.html"><meta property="og:title" content="Method · 방법">
+<meta property="og:description" content="How a commitment enters the ledger, how each stage is tested, and how the quotes are checked."><meta property="og:type" content="article"><meta property="og:url" content="https://pon00050.github.io/masga-ledger/method.html">
+<meta property="og:image" content="https://pon00050.github.io/masga-ledger/social-card.png"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image"><meta name="author" content="Jisoo Yi">
+<link rel="stylesheet" href="style.css"></head>
+<body><header><a class="name" href="index.html">MASGA Ledger</a><nav><a href="index.html">Ledger · 원장</a><a href="method.html" class=here>Method · 방법</a><a href="caveats.html">Limits · 한계</a><a href="data.html">Data · 데이터</a><a href="sources.html">Sources · 출처</a><a href="corrections.html">Corrections · 정정</a><a href="disclosure.html">Disclosure · 공개 사항</a></nav></header>
+<main><h1 id="method">Method</h1>
+<h2 id="what-counts-as-a-row">What counts as a row</h2>
+<p>A row is any public announcement, by the Korean government, the US government or a Korean-owned company, of money or ships tied to Korea–US shipbuilding that names an amount or a counterparty. Rows are found by listing the sources (government press releases, DART filings, the 2025-11-14 fact sheet, award notices), not from memory. US budget lines appear separately as context.</p>
+<h2 id="three-ladders">Three ladders</h2>
+<p>Each row sits on one ladder. A rung counts only when a quoted source meets its test.</p>
+<div class="tw"><table><thead><tr><th>Rung</th><th>US public money</th><th>Korean policy fund</th><th>Private company money</th></tr></thead><tbody><tr><td>1</td><td>Announced</td><td>Announced</td><td>Announced</td></tr><tr><td>2</td><td>Authorized (statute)</td><td>Statute in force</td><td>Board-approved (DART filing)</td></tr><tr><td>3</td><td>Appropriated</td><td>Capital paid in</td><td>Paid in</td></tr><tr><td>4</td><td>Obligated</td><td>Project selected (report to the Assembly)</td><td>Customer contract</td></tr><tr><td>5</td><td>Awarded</td><td>Finance committed</td><td>Revenue recognized (audited)</td></tr><tr><td>6</td><td>Outlaid</td><td>Disbursed</td><td>Profitable (audited)</td></tr></tbody></table></div>
+<h2 id="four-states">Four states</h2>
+<ul><li><strong>Proven:</strong> a verbatim quote meets the rung's test.</li><li><strong>Delayed or denied:</strong> a source says it has not happened or is held up.</li><li><strong>Searched, not found:</strong> the queries are listed. This is never treated as proof that something did not happen.</li><li><strong>Not searched:</strong> the rung has not been examined yet.</li></ul>
+<h2 id="the-150-billion">The $150 billion</h2>
+<p>The headline total is shown on its own. Nothing is added to it unless an official source says it counts. Korean won and US dollar amounts are never added together.</p>
+<h2 id="how-the-quotes-are-checked">How the quotes are checked</h2>
+<ul><li>The text of every source page is saved on the check date, and its SHA-256 fingerprint is recorded.</li><li>A script confirms that every quote appears in the saved text.</li><li>A negative control alters each quote and must be rejected.</li><li><code>code/verify_public.py --fetch</code> re-downloads the pages and reports any quote no longer found. News sites edit and block scripts, so the saved fingerprint is the record.</li><li>A search-engine summary is never used as evidence.</li></ul>
+<h2 id="cadence">Cadence</h2>
+<p>The ledger is re-checked monthly. Any change, including a row moving down, is logged on the Corrections page.</p>
+<h1 id="">한국어</h1>
+<h2 id="">행의 기준</h2>
+<p>한국 정부, 미국 정부 또는 한국 기업이 한미 조선협력과 관련된 자금이나 선박을 금액이나 상대방을 밝혀 공개 발표한 경우를 하나의 행으로 기록합니다. 행은 기억이 아니라 출처 목록(정부 보도자료, DART 공시, 2025-11-14 팩트시트, 계약 공고)에서 찾습니다. 미국 예산 항목은 별도의 참고 정보로 표시합니다.</p>
+<h2 id="">세 가지 사다리와 네 가지 상태</h2>
+<ul><li>각 행은 하나의 사다리에 속하며, 인용된 출처가 기준을 충족할 때만 단계를 인정합니다.</li><li><strong>입증:</strong> 인용문이 단계 기준을 충족함. <strong>지연·부인:</strong> 출처가 아직 일어나지 않았거나 지연됐다고 밝힘. <strong>검색했으나 찾지 못함:</strong> 사용한 검색어를 기록하며, 일어나지 않았다는 증거로 보지 않음. <strong>미검색:</strong> 아직 확인하지 않음.</li></ul>
+<h2 id="1-500">1,500억 달러</h2>
+<p>헤드라인 총액은 따로 표시합니다. 공식 출처가 포함된다고 밝히지 않는 한 어떤 금액도 더하지 않으며, 원화와 달러는 합산하지 않습니다.</p>
+<h2 id="">인용문 검증</h2>
+<ul><li>모든 출처 페이지의 텍스트를 점검일에 저장하고 SHA-256 지문을 기록합니다.</li><li>스크립트가 모든 인용문이 저장된 텍스트에 있는지 확인하며, 인용문을 일부러 바꾼 대조 검사는 반드시 실패해야 합니다.</li><li><code>code/verify_public.py --fetch</code>는 실제 페이지를 다시 내려받아 더 이상 찾을 수 없는 인용문을 보고합니다. 검색엔진 요약은 증거로 쓰지 않습니다.</li></ul>
+<h2 id="">점검 주기</h2>
+<p>매월 다시 점검하며, 단계가 내려가는 경우를 포함한 모든 변경을 정정 페이지에 기록합니다.</p>
+<p class="meta">Last checked 2026-12-14.</p></main>
+<footer>Jisoo Yi, independent researcher. Text and data CC BY 4.0, code MIT.
+Source and history: <a href="https://github.com/pon00050/masga-ledger">github.com/pon00050/masga-ledger</a>.
+Fingerprints of every file: <a href="SHA256SUMS.txt">SHA256SUMS.txt</a>.</footer></body></html>
