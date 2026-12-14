@@ -62,4 +62,11 @@ jobs:
           git push -q origin HEAD:main
       - name: Report
         if: always()
-        run: gh issue comment "$N" -R "$GITHUB_REPOSITORY" --body "${{ job.status == 'success' && format('Reverted {0} (public commit {1}); live site verified; desk state restored.', steps.id.outputs.id, steps.rev.outputs.sha) || format('Revert failed: {0}/{1}/actions/runs/{2}', github.server_url, github.repository, github.run_id) }}" || true
+        env:
+          RESULT: "${{ job.status }}"
+          RID: "${{ steps.id.outputs.id }}"
+          RSHA: "${{ steps.rev.outputs.sha }}"
+          RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          if [ "$RESULT" = "success" ]; then MSG="Reverted $RID (public commit $RSHA); live site verified; desk state restored."; else MSG="Revert failed: $RUN_URL"; fi
+          gh issue comment "$N" -R "$GITHUB_REPOSITORY" --body "$MSG" || true
