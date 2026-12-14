@@ -4,7 +4,7 @@ Used by the desk build (release/make_public.py imports the copy in release/publi
 in the public repo, which re-renders every <!--auto:KEY--> region and compares. A routine that edits its desk copy
 of this file cannot make the public validator accept the result: the validator uses its own pinned copy.
 """
-import html, json
+import html, json, re
 
 STATUS_KO = {"drafted": "작성", "submitted": "접수", "received": "접수 완료", "extended": "기간 연장", "decided": "결정",
              "appealed": "이의신청", "closed": "종결"}
@@ -62,5 +62,30 @@ def fill(page_html, state):
     return page_html
 
 
-def sitemap_lastmod(state):
+# Regions that only say when something was last checked. A new check date is not a change to the page: Google uses
+# lastmod only when it is "consistently and verifiably accurate" (Search Central, "Build and submit a sitemap").
+CHECK_DATE_REGIONS = ("site.last_checked", "rows.en", "rows.ko")
+
+
+def page_content(page_html):
+    """The page with its check-date regions emptied: what counts as the page's content for lastmod."""
+    for k in CHECK_DATE_REGIONS:
+        page_html = re.sub(rf"<!--auto:{re.escape(k)}-->.*?<!--/auto:{re.escape(k)}-->", f"<!--auto:{k}--><!--/auto:{k}-->", page_html, flags=re.S)
+    return page_html
+
+
+def old_lastmods(sitemap_xml, live_url):
+    """{page out-name: lastmod} from a published sitemap.xml ('' maps to index.html)."""
+    out = {}
+    for loc, lm in re.findall(r"<loc>([^<]*)</loc><lastmod>([^<]*)</lastmod>", sitemap_xml or ""):
+        if loc.startswith(live_url):
+            out[loc[len(live_url):] or "index.html"] = lm
+    return out
+
+
+def sitemap_lastmod(out_name, old_html, new_html, old_lastmod, state):
+    """A page keeps its published lastmod while its content is unchanged; a changed or new page gets the date of the
+    check that produced it (site.last_checked). Deterministic: a rebuild of the published state changes nothing."""
+    if old_html is not None and old_lastmod and page_content(old_html) == page_content(new_html):
+        return old_lastmod
     return state["site"]["last_checked"]

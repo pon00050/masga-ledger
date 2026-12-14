@@ -172,8 +172,19 @@ def check_tree(old_dir, new_dir, state):
                 reasons.append(f"{rel} is not the canonical rendering of the validated state")
             continue
         if rel == "docs/sitemap.xml":
-            if re.sub(r"<lastmod>[^<]*</lastmod>", f"<lastmod>{render.sitemap_lastmod(state)}</lastmod>", a.decode("utf-8")) != b.decode("utf-8"):
-                reasons.append("docs/sitemap.xml changed beyond lastmod = site.last_checked")
+            ta, tb = a.decode("utf-8"), b.decode("utf-8")
+            strip = lambda t: re.sub(r"<lastmod>[^<]*</lastmod>", "<lastmod></lastmod>", t)
+            if strip(ta) != strip(tb):
+                reasons.append("docs/sitemap.xml changed beyond lastmod")
+                continue
+            live_url = min(re.findall(r"<loc>([^<]*)</loc>", ta), key=len)   # the index page's loc
+            old_lm, new_lm = render.old_lastmods(ta, live_url), render.old_lastmods(tb, live_url)
+            for o, lm in new_lm.items():
+                op, np_ = old_dir / "docs" / o, new_dir / "docs" / o
+                want = render.sitemap_lastmod(o, op.read_text(encoding="utf-8") if op.is_file() else None,
+                                              np_.read_text(encoding="utf-8"), old_lm.get(o), state)
+                if lm != want:
+                    reasons.append(f"docs/sitemap.xml: lastmod for {o} is {lm}, expected {want} (unchanged content keeps its date)")
             continue
         if fnmatch.fnmatch(rel, "docs/*.html"):
             ta, tb = a.decode("utf-8"), b.decode("utf-8")
