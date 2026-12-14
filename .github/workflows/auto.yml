@@ -38,6 +38,14 @@ jobs:
           GIT_SSH_COMMAND="ssh -i ~/.ssh/desk -o IdentitiesOnly=yes" git clone -q git@github.com:pon00050/masga-ledger-desk.git desk
           # desk pushes use the desk key; public pushes keep the deploy key actions/checkout configured in pub/.git/config
           git -C desk config core.sshCommand "ssh -i $HOME/.ssh/desk -o IdentitiesOnly=yes"
+      - name: Record that a scheduled run happened (read by the 24-hour schedule check; routines cannot read this repo)
+        if: github.event_name == 'schedule'
+        run: |
+          cd desk && git fetch -q origin heartbeat && git checkout -q -B hb FETCH_HEAD
+          mkdir -p auto && echo "$(date -u +%FT%TZ) scheduled run $GITHUB_RUN_ID" >> auto/schedule.log
+          git add auto && git -c user.name="masga-ledger auto lane" -c user.email="8250007+pon00050@users.noreply.github.com" commit -q -m "auto lane: scheduled run"
+          git push -q origin HEAD:heartbeat || true
+          git checkout -q --detach origin/main
       - name: Run the auto lane (pinned lane/auto.py and lane/validate.py from this commit)
         env:
           TERMS: '${{ secrets.NEVER_PUBLIC_TERMS }}'
