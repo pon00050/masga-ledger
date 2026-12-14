@@ -50,7 +50,7 @@ jobs:
           else: raise SystemExit(f"live site does not match after revert: {bad[:3]}")
           EOF
       - name: Write the restored state back to desk main
-        env: { DESK_KEY: '${{ secrets.DESK_KEY }}' }
+        env: { DESK_KEY: '${{ secrets.DESK_KEY }}', RID: '${{ steps.id.outputs.id }}', RSHA: '${{ steps.rev.outputs.sha }}' }
         run: |
           mkdir -p ~/.ssh && printf '%s\n' "$DESK_KEY" > ~/.ssh/desk && chmod 600 ~/.ssh/desk
           ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
@@ -60,6 +60,14 @@ jobs:
           cd desk
           git -c user.name="Jisoo Yi" -c user.email="8250007+pon00050@users.noreply.github.com" commit -q -am "Revert ${{ steps.id.outputs.id }} (owner /revert)" || echo "desk already matches"
           git push -q origin HEAD:main
+          # record the revert in the digest log, so the weekly digest marks the entry as reverted
+          for i in 1 2 3; do
+            git fetch -q origin heartbeat && git checkout -q -B hb FETCH_HEAD
+            mkdir -p auto
+            printf '{"id": "%s", "outcome": "reverted", "utc": "%s", "public_commit": "%s", "by": "owner /revert in issue #%s"}\n' "$RID" "$(date -u +%FT%TZ)" "$RSHA" "$N" >> auto/published.jsonl
+            git add auto && git -c user.name="Jisoo Yi" -c user.email="8250007+pon00050@users.noreply.github.com" commit -q -m "auto lane: reverted $RID"
+            git push -q origin HEAD:heartbeat && break
+          done
       - name: Report
         if: always()
         env:

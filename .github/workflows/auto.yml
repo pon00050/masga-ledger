@@ -14,13 +14,18 @@ on:
       switch_override: { description: 'Test only: treat the kill switch as this value (blank = use AUTO_PUBLISH)', required: false, default: '' }
       max_day: { description: 'Rate limit per day (tests may lower it)', required: false, default: '3' }
 concurrency: { group: publish, cancel-in-progress: false }
-permissions: { contents: read }
+permissions: { contents: read, issues: read }
 jobs:
   auto:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.actor == 'pon00050')
     runs-on: ubuntu-latest
     environment: publish
     steps:
+      - name: Test hook (owner only) - fail one scheduled run on purpose when the variable FORCE_FAIL_TEST is "once"
+        if: github.event_name == 'schedule' && vars.FORCE_FAIL_TEST == 'once'
+        run: |
+          echo "FORCE_FAIL_TEST=once: failing this scheduled run on purpose to prove the failure email"
+          exit 1
       - uses: actions/checkout@v4
         with: { path: pub, fetch-depth: 0, ssh-key: '${{ secrets.DEPLOY_KEY }}' }
       - uses: actions/setup-python@v5
@@ -37,8 +42,29 @@ jobs:
         env:
           TERMS: '${{ secrets.NEVER_PUBLIC_TERMS }}'
           SWITCH: "${{ inputs.switch_override != '' && inputs.switch_override || vars.AUTO_PUBLISH }}"
+          GH_TOKEN: '${{ github.token }}'
         run: |
           printf '%s' "$TERMS" > desk/release/never_public_terms.json
+          # second kill switch, usable from the GitHub mobile app: the label auto-publish-off on issue #1 turns the lane off
+          if gh api "repos/$GITHUB_REPOSITORY/issues/1/labels" --jq '.[].name' | grep -qx auto-publish-off; then echo "kill switch: label auto-publish-off is on issue #1"; SWITCH=off; fi
           ARGS="--desk desk --pub pub --switch ${SWITCH:-off} --max-day ${{ inputs.max_day || '3' }}"
           [ "${{ github.event_name }}" = "schedule" ] || { [ "${{ inputs.dry_run }}" = "yes" ] && ARGS="$ARGS --dry-run"; [ "${{ inputs.simulate_mismatch }}" = "yes" ] && ARGS="$ARGS --simulate-mismatch"; [ -n "${{ inputs.branch }}" ] && ARGS="$ARGS --branch ${{ inputs.branch }}"; }
           python -I -B -X utf8 pub/lane/auto.py $ARGS
+      - name: Email the owner on failure (desk alert -> Issue labeled mail -> alert-mailer routine -> Gmail)
+        if: failure()
+        env: { DESK_KEY: '${{ secrets.DESK_KEY }}' }
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$DESK_KEY" > ~/.ssh/desk_alert && chmod 600 ~/.ssh/desk_alert
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/desk_alert -o IdentitiesOnly=yes"
+          T=$(date -u +%Y%m%d-%H%M%S); W=$(mktemp -d)
+          git clone -q --depth 1 git@github.com:pon00050/masga-ledger-desk.git "$W/d" && cd "$W/d"
+          git checkout -q -b "alerts/$T-auto-failed"
+          mkdir -p alerts
+          { echo "MAIL: public auto run failed ($GITHUB_EVENT_NAME, $(date -u +%F))"
+            echo "The public repo's auto workflow failed. If it was an auto-publish, the site was reverted to the previous published state, or nothing was pushed."
+            echo "Run log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "What to do: open the run log. To stop the auto lane, add the label auto-publish-off to https://github.com/pon00050/masga-ledger/issues/1"; } > "alerts/$T.md"
+          git -c user.name="masga-ledger alerts" -c user.email="8250007+pon00050@users.noreply.github.com" add alerts
+          git -c user.name="masga-ledger alerts" -c user.email="8250007+pon00050@users.noreply.github.com" commit -q -m "alert: public auto run failed"
+          git push -q origin HEAD

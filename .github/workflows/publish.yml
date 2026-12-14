@@ -73,3 +73,21 @@ jobs:
           git -c user.name="Jisoo Yi" -c user.email="8250007+pon00050@users.noreply.github.com" checkout -q main
           git -c user.name="Jisoo Yi" -c user.email="8250007+pon00050@users.noreply.github.com" merge -q --no-ff "$DESK_SHA" -m "Merge proposal #${{ inputs.proposal }} (published, code step ${{ steps.code.outputs.step }})"
           git push -q origin HEAD:main
+      - name: Email the owner on failure (desk alert -> Issue labeled mail -> alert-mailer routine -> Gmail)
+        if: failure()
+        env: { DESK_KEY: '${{ secrets.DESK_KEY }}' }
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$DESK_KEY" > ~/.ssh/desk_alert && chmod 600 ~/.ssh/desk_alert
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/desk_alert -o IdentitiesOnly=yes"
+          T=$(date -u +%Y%m%d-%H%M%S); W=$(mktemp -d)
+          git clone -q --depth 1 git@github.com:pon00050/masga-ledger-desk.git "$W/d" && cd "$W/d"
+          git checkout -q -b "alerts/$T-publish-failed"
+          mkdir -p alerts
+          { echo "MAIL: public publish run failed ($GITHUB_EVENT_NAME, $(date -u +%F))"
+            echo "The public repo's publish workflow failed. If it was an auto-publish, the site was reverted to the previous published state, or nothing was pushed."
+            echo "Run log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "What to do: open the run log. To stop the auto lane, add the label auto-publish-off to https://github.com/pon00050/masga-ledger/issues/1"; } > "alerts/$T.md"
+          git -c user.name="masga-ledger alerts" -c user.email="8250007+pon00050@users.noreply.github.com" add alerts
+          git -c user.name="masga-ledger alerts" -c user.email="8250007+pon00050@users.noreply.github.com" commit -q -m "alert: public publish run failed"
+          git push -q origin HEAD
