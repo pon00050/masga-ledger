@@ -19,9 +19,9 @@ jobs:
     steps:
       - name: Mask the code
         run: echo "::add-mask::${{ inputs.code }}"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { path: pub, fetch-depth: 0, ssh-key: '${{ secrets.DEPLOY_KEY }}' }
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with: { python-version: '3.13' }
       - name: Verify the code (pinned public copy; single use)
         id: code
@@ -73,6 +73,8 @@ jobs:
           git -c user.name="Jisoo Yi" -c user.email="8250007+pon00050@users.noreply.github.com" checkout -q main
           git -c user.name="Jisoo Yi" -c user.email="8250007+pon00050@users.noreply.github.com" merge -q --no-ff "$DESK_SHA" -m "Merge proposal #${{ inputs.proposal }} (published, code step ${{ steps.code.outputs.step }})"
           git push -q origin HEAD:main
+          # The proposal is now in main; delete its branch (only branches at exactly the published commit).
+          for B in $(git ls-remote -q origin 'refs/heads/proposal/*' | awk -v s="$DESK_SHA" '$1==s{print $2}'); do git push -q origin ":$B" || true; done
       - name: Email the owner on failure (desk alert -> Issue labeled mail -> alert-mailer routine -> Gmail)
         if: failure()
         env: { DESK_KEY: '${{ secrets.DESK_KEY }}' }

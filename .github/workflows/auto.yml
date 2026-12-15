@@ -26,9 +26,9 @@ jobs:
         run: |
           echo "FORCE_FAIL_TEST=once: failing this scheduled run on purpose to prove the failure email"
           exit 1
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { path: pub, fetch-depth: 0, ssh-key: '${{ secrets.DEPLOY_KEY }}' }
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with: { python-version: '3.13' }
       - name: Desk checkout
         env: { DESK_KEY: '${{ secrets.DESK_KEY }}' }

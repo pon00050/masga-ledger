@@ -22,7 +22,7 @@ jobs:
           ID=$(printf '%s' "$BODY" | sed -n 's#^/revert \(auto-[A-Za-z0-9-]\{1,80\}\)[[:space:]]*$#\1#p' | head -1)
           [ -n "$ID" ] || { gh issue comment "$N" -R "$GITHUB_REPOSITORY" --body "Refused: write exactly \`/revert auto-...\` with a publish id from the digest."; exit 1; }
           echo "id=$ID" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { path: pub, fetch-depth: 0, ssh-key: '${{ secrets.DEPLOY_KEY }}' }
       - name: Revert that auto-publish on the public site
         id: rev
@@ -36,7 +36,7 @@ jobs:
           git commit -q -m "Revert ${{ steps.id.outputs.id }} (owner /revert in issue #$N)"
           git push -q origin HEAD:main
           echo "sha=${SHA::7}" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with: { python-version: '3.13' }
       - name: Live site matches
         run: |
